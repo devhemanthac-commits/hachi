@@ -2408,8 +2408,9 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   In the viewer header and the patch summary, the name and the summary text are flex items, which by default can't shrink below their longest word either.
 - Fix: the phone rule uses `minmax(0, 1fr)`, so the column fits the screen and long lines and names are clipped inside it, as they are on a desktop.
   The viewer's file name shrinks with an ellipsis, and the patch summary wraps its actions onto their own line when the text needs the room.
+  The source error message also needs a zero minimum and wraps unbroken target names instead of widening the viewer (issue #664).
 - Avoid: a grid track that holds code, `nowrap` text, or other unbreakable content needs a zero minimum, `minmax(0, 1fr)`, not a bare `1fr`.
-- Locked by: `frontend/tests/authoring-phone.test.tsx`, which reads the phone rule and fails when its flexible track has no zero minimum, and checks that the header name and the summary carry the rules that let them give way.
+- Locked by: `frontend/tests/authoring-phone.test.tsx`, which reads the phone rule and fails when its flexible track has no zero minimum, and checks that the header name, patch summary, and source error text can give way.
 
 ### BB-205: The revert button on the authoring screen never showed its hover
 

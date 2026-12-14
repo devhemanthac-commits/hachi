@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useStore } from '../src/lib/store/store';
+import { loadAuthoringSource } from '../src/lib/data/domains/authoring';
 import type { AuthTarget, DiffLine } from '../src/lib/data/types';
 import { Authoring } from '../src/features/authoring/Authoring';
 import type { CssModules } from './state-rules';
@@ -109,6 +110,16 @@ describe('Authoring on a phone (BB-204)', () => {
     expect(name.get('overflow')).toBe('hidden');
     expect(name.get('text-overflow')).toBe('ellipsis');
     expect(name.get('white-space')).toBe('nowrap');
+  });
+
+  it('wraps an unbroken target name in a source error', async () => {
+    const fetchError = `"${'longtarget'.repeat(16)}.og" is not in the allowed target set.`;
+    vi.mocked(loadAuthoringSource).mockResolvedValueOnce({ source: '', diff: [], fetchError });
+    show();
+    const text = await screen.findByText(fetchError);
+    const declarations = moduleDeclarations(text);
+    expect(declarations.get('min-width')).toBe('0');
+    expect(declarations.get('overflow-wrap')).toBe('anywhere');
   });
 
   it('moves the patch actions to their own line when the summary needs the room', async () => {
