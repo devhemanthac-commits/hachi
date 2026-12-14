@@ -195,6 +195,50 @@ class TestAuthoringApply:
         assert isinstance(result["reindexed_ms"], int)
         assert skill_file.read_text(encoding="utf-8") == proposed
 
+    @pytest.mark.parametrize(
+        "target, mode, expected",
+        [
+            ("test-skill.og", "success", True),
+            ("test-skill.og", "no_session", False),
+            ("test-skill.og", "no_hook", False),
+            ("test-skill.og", "error", False),
+            ("config.toml", "success", False),
+        ],
+    )
+    def test_apply_reports_actual_write_and_reindex(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        target: str,
+        mode: str,
+        expected: bool,
+    ) -> None:
+        """The confirmation distinguishes writing a file from re-indexing it."""
+        skills = tmp_path / "skills"
+        skills.mkdir()
+        rt, skill = _make_runtime_with_temp_skill(skills)
+        config = tmp_path / "config.toml"
+        config.write_text("enabled = false", encoding="utf-8")
+        rt._fake_paths.global_config_toml = config
+        _patch_runtime_paths(rt, monkeypatch)
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        hook = MagicMock(side_effect=RuntimeError("index unavailable") if mode == "error" else None)
+        if mode in {"success", "error"}:
+            rt._agents["session"] = MagicMock(reindex_skills=hook)
+        elif mode == "no_hook":
+            rt._agents["session"] = object()
+        path = config if target == "config.toml" else skill
+        proposed = "enabled = true" if target == "config.toml" else "node updated"
+        rt._pending_proposals[target] = proposed
+        result = rt.authoring_apply(target)
+
+        assert result["path"] == str(Path("~") / path.relative_to(tmp_path))
+        assert result["reindexed"] is expected
+        assert hook.call_count == int(target.endswith(".og") and mode in {"success", "error"})
+        if not expected:
+            assert result["reindexed_ms"] == 0
+
     def test_apply_saves_revert_snapshot(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """The prior content is saved so revert can restore it."""
         original = "node hello\n  say: hi\n"
@@ -360,15 +404,19 @@ class TestGenerateRoute:
 
 class TestApplyRoute:
     def test_apply_returns_ok_and_reindexed_ms(self):
-        """POST /authoring/targets/{name}/apply returns real ok + reindexed_ms."""
-        cp = _make_cp_with_stubs(apply_fn=lambda n: {"ok": True, "reindexed_ms": 42})
+        """The apply route preserves the write and re-index metadata."""
+        result = {
+            "ok": True,
+            "path": "~/custom/brain-core.og",
+            "reindexed": True,
+            "reindexed_ms": 42,
+        }
+        cp = _make_cp_with_stubs(apply_fn=lambda n: result)
         app = create_gateway_app(cp)
         with TestClient(app) as client:
             resp = client.post("/authoring/targets/brain-core.og/apply", json={})
         assert resp.status_code == 200
-        data = resp.json()
-        assert data["ok"] is True
-        assert data["reindexed_ms"] == 42
+        assert resp.json() == result
 
     def test_apply_no_pending_returns_400(self):
         """Handler raising GatewayProtocolError surfaces as 400."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -222,7 +223,7 @@ class _AuthoringMixin(_RuntimeBase):
             name: Validated target name.
 
         Returns:
-            ``{"ok": True, "reindexed_ms": <elapsed_ms>}``
+            The display path, whether re-indexing completed, and its duration.
 
         Raises:
             GatewayProtocolError: If there is no pending proposal for this target.
@@ -253,21 +254,34 @@ class _AuthoringMixin(_RuntimeBase):
             self._pending_proposals.pop(name, None)
 
         # Trigger skill-engine re-index for .og files.
+        reindexed = False
         reindexed_ms = 0
         if name.endswith(".og"):
-            t0 = time.monotonic()
-            try:
-                with self._agents_lock:
-                    agent = next(iter(self._agents.values()), None)
-                if agent is not None:
-                    reindex = getattr(agent, "reindex_skills", None)
-                    if callable(reindex):
-                        reindex()
-            except Exception:
-                pass
-            reindexed_ms = int((time.monotonic() - t0) * 1000)
+            with self._agents_lock:
+                agent = next(iter(self._agents.values()), None)
+            reindex = getattr(agent, "reindex_skills", None)
+            if callable(reindex):
+                t0 = time.monotonic()
+                try:
+                    reindex()
+                except Exception:
+                    logging.getLogger(__name__).warning(
+                        "Skill re-index failed after applying a patch", exc_info=True
+                    )
+                else:
+                    reindexed = True
+                    reindexed_ms = int((time.monotonic() - t0) * 1000)
 
-        return {"ok": True, "reindexed_ms": reindexed_ms}
+        path = file_path.absolute()
+        home = Path.home()
+        if path.is_relative_to(home):
+            path = Path("~") / path.relative_to(home)
+        return {
+            "ok": True,
+            "path": str(path),
+            "reindexed": reindexed,
+            "reindexed_ms": reindexed_ms,
+        }
 
     def authoring_save_source(self, name: str, content: str) -> dict[str, Any]:
         """Persist manually edited .og content for the named target (CONTRACT-AUTHORING-SAVE).

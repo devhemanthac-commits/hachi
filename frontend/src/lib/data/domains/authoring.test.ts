@@ -124,6 +124,27 @@ describe('applyAuthoring result (BB-203)', () => {
     expect(await applyAuthoring('a.og')).toBe(true);
   });
 
+  it.each([
+    {
+      path: '~/custom/a.og',
+      reindexed: true,
+      reindexed_ms: 500,
+      toast: 'Patch applied and re-indexed in 0.5s',
+    },
+    { path: '~/custom/a.og', reindexed: false, reindexed_ms: 0, toast: 'Patch applied' },
+    { path: undefined, reindexed: undefined, reindexed_ms: 42, toast: 'Patch applied' },
+  ])(
+    'uses the gateway result without guessing a re-index: $toast',
+    async ({ toast, ...details }) => {
+      apiSendMock.mockResolvedValue({ ok: true, ...details });
+      apiGetMock.mockResolvedValue([]);
+      expect(await applyAuthoring('a.og')).toBe(true);
+      const state = useStore.getState();
+      expect(state.authAppliedDetails).toMatchObject(details);
+      expect(state.toasts.at(-1)?.message).toBe(toast);
+    },
+  );
+
   it('reports a failure and leaves the target unapplied', async () => {
     apiSendMock.mockRejectedValue(new Error('No pending proposal'));
     expect(await applyAuthoring('a.og')).toBe(false);

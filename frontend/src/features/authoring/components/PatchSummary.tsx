@@ -1,9 +1,11 @@
 import { Icon } from '../../../components/icons/Icon';
+import type { AuthAppliedDetails } from '../../../lib/data/types';
 import styles from './PatchSummary.module.css';
 
 interface PatchSummaryProps {
   target: string;
   applied: boolean;
+  appliedDetails: AuthAppliedDetails | null;
   hasDiff: boolean;
   addCount: number;
   delCount: number;
@@ -16,6 +18,7 @@ interface PatchSummaryProps {
 export function PatchSummary({
   target,
   applied,
+  appliedDetails,
   hasDiff,
   addCount,
   delCount,
@@ -80,7 +83,10 @@ export function PatchSummary({
       {applied && (
         <div className={styles.appliedNote}>
           <Icon name="check" size={14} />
-          Written to ~/.hachi/skills/{target} &middot; skill re-indexed
+          <span className={styles.appliedText}>
+            {appliedDetails?.path ? `Written to ${appliedDetails.path}` : 'Patch applied'}
+            {appliedDetails?.reindexed && ' · skill re-indexed'}
+          </span>
         </div>
       )}
     </>

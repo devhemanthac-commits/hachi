@@ -3852,7 +3852,7 @@
           "authoring"
         ],
         "summary": "Post Authoring Apply",
-        "description": "Apply the pending patch to the target and trigger a skill-engine re-index.",
+        "description": "Apply a pending patch and report the write and any completed skill re-index.",
         "operationId": "post_authoring_apply_authoring_targets__name__apply_post",
         "parameters": [
           {
@@ -3871,7 +3871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "title": "Response Post Authoring Apply Authoring Targets  Name  Apply Post"
+                  "$ref": "#/components/schemas/AuthoringApplyResponse"
                 }
               }
             }
@@ -4897,6 +4897,41 @@
         ],
         "title": "ApprovalActionRequest",
         "description": "Body for POST /approvals/{request_id} (UC-PERM-006)."
+      },
+      "AuthoringApplyResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "reindexed": {
+            "type": "boolean",
+            "title": "Reindexed",
+            "default": false
+          },
+          "reindexed_ms": {
+            "type": "integer",
+            "title": "Reindexed Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "reindexed_ms"
+        ],
+        "title": "AuthoringApplyResponse",
+        "description": "Outcome of applying an authoring patch."
       },
       "AuthoringGenerateRequest": {
         "properties": {

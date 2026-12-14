@@ -31,6 +31,7 @@ export function Authoring() {
   const authMode = useStore((s) => s.authMode);
   const authAppliedTarget = useStore((s) => s.authAppliedTarget);
   const authApplied = authAppliedTarget === authSel;
+  const authAppliedDetails = useStore((s) => s.authAppliedDetails);
 
   const selectAuthTarget = useStore((s) => s.selectAuthTarget);
   const setAuthMode = useStore((s) => s.setAuthMode);
@@ -119,6 +120,7 @@ export function Authoring() {
                   <PatchSummary
                     target={authSel}
                     applied={authApplied}
+                    appliedDetails={authAppliedDetails}
                     hasDiff={hasDiff}
                     addCount={addCount}
                     delCount={delCount}

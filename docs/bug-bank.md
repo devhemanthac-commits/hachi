@@ -2630,3 +2630,10 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
 -->
+
+### BB-229: Authoring named the wrong destination after applying a patch
+
+- Symptom: the confirmation named the skills folder for a config file and claimed re-indexing even without an agent.
+- Root cause: the UI guessed both the path and the re-index outcome instead of using the gateway response.
+- Avoid: show the written path and claim re-indexing only when the gateway confirms it.
+- Locked by: `tests/test_authoring_backend.py` and `frontend/src/features/authoring/Authoring.test.tsx`.

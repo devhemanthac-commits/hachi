@@ -5,7 +5,7 @@
 //   GET  /authoring/targets                             → GatewayTarget[] → AuthTarget[]
 //   GET  /authoring/targets/{name}                      → { name, source }
 //   POST /authoring/targets/{name}/generate  body{prompt} → { diff: DiffLine[] }
-//   POST /authoring/targets/{name}/apply     body{}      → { ok, reindexed_ms }
+//   POST /authoring/targets/{name}/apply     body{}      → { ok, path, reindexed, reindexed_ms }
 //   POST /authoring/targets/{name}/revert    body{}      → { ok }
 // ============================================================
 
@@ -13,6 +13,7 @@ import { apiGet, apiSend, USE_MOCKS } from '../client';
 import { registerLoader } from '../live';
 import { useStore } from '../../store/store';
 import type { AuthTarget, DiffLine } from '../types';
+import type { components } from '../schema';
 
 // ---- Gateway shapes ----
 
@@ -177,7 +178,7 @@ export async function generateAuthoring(name: string, prompt: string): Promise<G
 /**
  * Apply the pending patch for the named target.
  * In live mode: POSTs to the gateway first; only marks as applied on 2xx
- * (uses real reindexed_ms for the toast). On error shows an error toast
+ * and reports the write and re-index status from the gateway. Errors show a toast
  * and does NOT flip authApplied so the user can retry.
  * In mock mode: applies optimistically as before.
  * Resolves to whether the patch was applied, so the caller keeps the patch
@@ -189,12 +190,12 @@ export async function applyAuthoring(name: string): Promise<boolean> {
     return true;
   }
   try {
-    const resp = await apiSend<{ ok: boolean; reindexed_ms: number }>(
+    const resp = await apiSend<components['schemas']['AuthoringApplyResponse']>(
       'POST',
       '/authoring/targets/' + encodeURIComponent(name) + '/apply',
       {},
     );
-    useStore.getState().applyPatch(name, resp?.reindexed_ms);
+    useStore.getState().applyPatch(name, resp);
     // Refresh the targets list to pick up server-side state
     await loadAuthoring();
     return true;

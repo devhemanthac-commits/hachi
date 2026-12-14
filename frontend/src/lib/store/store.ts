@@ -68,6 +68,7 @@ import type {
   McpServer,
   McpTool,
   OgNode,
+  AuthAppliedDetails,
   AuthTarget,
   DiffLine,
   SpendTurn,
@@ -140,6 +141,7 @@ interface State {
   authSel: string;
   authMode: 'diff' | 'source';
   authAppliedTarget: string | null;
+  authAppliedDetails: AuthAppliedDetails | null;
   ogSel: string;
   ogView: 'graph' | 'tree';
   spendTurns: SpendTurn[];
@@ -302,7 +304,7 @@ interface Actions {
   // authoring
   selectAuthTarget: (name: string) => void;
   setAuthMode: (m: 'diff' | 'source') => void;
-  applyPatch: (target: string, reindexed_ms?: number) => void;
+  applyPatch: (target: string, details?: AuthAppliedDetails) => void;
   revertPatch: (target: string) => void;
   rejectPatch: () => void;
   // integrations
@@ -424,6 +426,7 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
   authSel: 'deep_research.og',
   authMode: 'diff',
   authAppliedTarget: null,
+  authAppliedDetails: null,
   ogSel: 'brain',
   ogView: 'graph',
   spendTurns: USE_MOCKS ? spendTurns : [],
@@ -1031,20 +1034,21 @@ export const useStore = create<State & Actions>()(
         selectAuthTarget: (name) => set({ authSel: name }),
         setAuthMode: (m) => set({ authMode: m }),
         // BB-202: both take the target, since the selection may move before the call returns.
-        applyPatch: (target: string, reindexed_ms?: number) => {
+        applyPatch: (target: string, details?: AuthAppliedDetails) => {
           set((s) => ({
             authAppliedTarget: target,
+            authAppliedDetails: details ?? null,
             authTargets: s.authTargets.map((t) => (t.name === target ? { ...t, dirty: false } : t)),
           }));
-          const reindexStr =
-            reindexed_ms !== undefined
-              ? `re-indexed in ${(reindexed_ms / 1000).toFixed(1)}s`
-              : 're-indexed';
-          toast(`Patch applied and ${reindexStr}`, 'success');
+          const suffix = details?.reindexed
+            ? ` and re-indexed in ${(details.reindexed_ms / 1000).toFixed(1)}s`
+            : '';
+          toast(`Patch applied${suffix}`, 'success');
         },
         revertPatch: (target: string) => {
           set((s) => ({
             authAppliedTarget: s.authAppliedTarget === target ? null : s.authAppliedTarget,
+            authAppliedDetails: s.authAppliedTarget === target ? null : s.authAppliedDetails,
             authTargets: s.authTargets.map((t) => (t.name === target ? { ...t, dirty: true } : t)),
           }));
         },

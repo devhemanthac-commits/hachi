@@ -460,14 +460,34 @@ describe('Authoring dismiss buttons (BB-206)', () => {
 
 describe('Authoring applied patch', () => {
   it('shows the applied badge, Revert, and where it was written', () => {
-    show({ authAppliedTarget: 'deep_research.og' });
+    show();
+    act(() =>
+      useStore.getState().applyPatch('deep_research.og', {
+        path: '~/custom/skills/deep_research.og',
+        reindexed: true,
+        reindexed_ms: 42,
+      }),
+    );
     expect(screen.getByText('applied')).toBeTruthy();
     expect(
-      screen.getByText('Written to ~/.hachi/skills/deep_research.og · skill re-indexed'),
+      screen.getByText('Written to ~/custom/skills/deep_research.og · skill re-indexed'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Apply patch' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Revert' }));
     expect(data.revertAuthoring).toHaveBeenCalledWith('deep_research.og');
+  });
+
+  it('does not claim a re-index when it did not happen', () => {
+    show();
+    act(() =>
+      useStore.getState().applyPatch('deep_research.og', {
+        path: '~/custom/skills/deep_research.og',
+        reindexed: false,
+        reindexed_ms: 0,
+      }),
+    );
+    expect(screen.getByText('Written to ~/custom/skills/deep_research.og')).toBeTruthy();
+    expect(screen.queryByText(/skill re-indexed/)).toBeNull();
   });
 
   it('shows nothing applied for a different target', () => {

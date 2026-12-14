@@ -203,6 +203,12 @@ export interface OgNode {
 }
 
 // ----- authoring -----
+export interface AuthAppliedDetails {
+  path?: string | null;
+  reindexed?: boolean;
+  reindexed_ms: number;
+}
+
 export interface AuthTarget {
   name: string;
   path: string;

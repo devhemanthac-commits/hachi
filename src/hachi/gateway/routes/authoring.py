@@ -9,7 +9,11 @@ import anyio
 from fastapi import APIRouter, HTTPException, params
 
 from hachi.gateway.control_plane import GatewayControlPlane
-from hachi.gateway.schemas.authoring import AuthoringGenerateRequest, AuthoringSourceSaveRequest
+from hachi.gateway.schemas.authoring import (
+    AuthoringApplyResponse,
+    AuthoringGenerateRequest,
+    AuthoringSourceSaveRequest,
+)
 
 
 def build_authoring_router(
@@ -50,9 +54,13 @@ def build_authoring_router(
         )
         return result
 
-    @authoring_router.post("/targets/{name}/apply")
+    @authoring_router.post(
+        "/targets/{name}/apply",
+        response_model=AuthoringApplyResponse,
+        response_model_exclude_unset=True,
+    )
     async def post_authoring_apply(name: str) -> Any:
-        """Apply the pending patch to the target and trigger a skill-engine re-index."""
+        """Apply a pending patch and report the write and any completed skill re-index."""
         return await anyio.to_thread.run_sync(lambda: control_plane.authoring_apply(name))
 
     @authoring_router.post("/targets/{name}/revert")

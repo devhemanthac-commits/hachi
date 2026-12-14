@@ -1553,7 +1553,7 @@ export interface paths {
         put?: never;
         /**
          * Post Authoring Apply
-         * @description Apply the pending patch to the target and trigger a skill-engine re-index.
+         * @description Apply a pending patch and report the write and any completed skill re-index.
          */
         post: operations["post_authoring_apply_authoring_targets__name__apply_post"];
         delete?: never;
@@ -1960,6 +1960,23 @@ export interface components {
              * @default
              */
             rationale: string;
+        };
+        /**
+         * AuthoringApplyResponse
+         * @description Outcome of applying an authoring patch.
+         */
+        AuthoringApplyResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Path */
+            path?: string | null;
+            /**
+             * Reindexed
+             * @default false
+             */
+            reindexed: boolean;
+            /** Reindexed Ms */
+            reindexed_ms: number;
         };
         /**
          * AuthoringGenerateRequest
@@ -5402,7 +5419,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AuthoringApplyResponse"];
                 };
             };
             /** @description Missing or invalid bearer token */
